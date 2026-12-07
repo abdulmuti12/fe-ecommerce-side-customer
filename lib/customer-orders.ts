@@ -1,0 +1,30 @@
+import { checkoutRequestID, type CheckoutReceipt } from '@/lib/checkout'
+
+export type OrderSummary = Pick<CheckoutReceipt, 'request_id' | 'order_code' | 'product_name' | 'quantity' | 'subtotal' | 'status'>
+
+export function orderStoragePrefix(customerID: number) {
+  return `shoplite-orders:${customerID}:`
+}
+
+export function rememberOrder(customerID: number, requestID: string) {
+  if (!checkoutRequestID.test(requestID)) return
+  try {
+    const key = orderStoragePrefix(customerID) + requestID
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, String(Date.now()))
+  } catch {
+    // Storage may be unavailable. The receipt stays available by its URL.
+  }
+}
+
+export function savedOrderIDs(customerID: number) {
+  const prefix = orderStoragePrefix(customerID)
+  const orders: { id: string; recordedAt: number }[] = []
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)
+    if (key?.startsWith(prefix)) {
+      const id = key.slice(prefix.length)
+      if (checkoutRequestID.test(id)) orders.push({ id, recordedAt: Number(localStorage.getItem(key)) || 0 })
+    }
+  }
+  return orders.sort((a, b) => b.recordedAt - a.recordedAt).map(order => order.id)
+}

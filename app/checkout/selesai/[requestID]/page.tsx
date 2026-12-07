@@ -1,0 +1,72 @@
+import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { OrderRecorder } from '@/components/order-recorder'
+import { customerSessionCookie, fetchCustomerApi } from '@/lib/customer-auth'
+import { checkoutRequestID, formatRupiah, type CheckoutReceipt } from '@/lib/checkout'
+
+export const metadata: Metadata = { title: 'Pesanan Shoplite' }
+
+async function loadReceipt(requestID: string, token: string) {
+  try {
+    const response = await fetchCustomerApi(`checkout/${requestID}`, {}, token)
+    const receipt = response.ok ? (await response.json() as { data?: CheckoutReceipt }).data : undefined
+    return { status: response.status, receipt }
+  } catch {
+    return { status: 502 }
+  }
+}
+
+async function loadReceiptCustomer(token: string) {
+  try {
+    const response = await fetchCustomerApi('me', {}, token)
+    if (response.ok) {
+      const { data } = await response.json() as { data?: { id: number } }
+      if (data && Number.isSafeInteger(data.id) && data.id > 0) return data.id
+    }
+  } catch {
+    // The receipt is still usable when profile lookup fails.
+  }
+}
+
+export default async function ReceiptPage({ params }: { params: Promise<{ requestID: string }> }) {
+  const { requestID } = await params
+  if (!checkoutRequestID.test(requestID)) notFound()
+
+  const token = (await cookies()).get(customerSessionCookie)?.value
+  const path = `/checkout/selesai/${requestID}`
+  if (!token) redirect(`/login?next=${encodeURIComponent(path)}`)
+  const [{ status, receipt }, customerID] = await Promise.all([loadReceipt(requestID, token), loadReceiptCustomer(token)])
+  if (status === 401) redirect(`/login?next=${encodeURIComponent(path)}`)
+
+  if (!receipt) return (
+    <main className="account-page">
+      <h1>{status === 404 ? 'Pesanan belum ditemukan' : 'Pesanan belum dapat dimuat'}</h1>
+      <p>Jika checkout baru dikirim, muat ulang halaman ini untuk memeriksa statusnya.</p>
+      <a className="outline-button" href={path}>Muat ulang</a>
+    </main>
+  )
+
+  const shipping = receipt.shipping_address
+  return (
+    <main className="account-page">
+      {customerID && <OrderRecorder customerID={customerID} requestID={requestID} items={receipt.items} />}
+      <h1>Pesanan diterima</h1>
+      <dl className="account-details">
+        <div><dt>Nomor pesanan</dt><dd>{receipt.order_code}</dd></div>
+        <div><dt>Status</dt><dd>{receipt.status === 'pending' ? 'Menunggu pembayaran' : receipt.status}</dd></div>
+        <div><dt>Produk</dt><dd>{receipt.items?.length ? <ul className="cart-lines">
+          {receipt.items.map(item => <li key={item.product_id}>{item.product_name} × {item.quantity} · {formatRupiah(item.subtotal)}</li>)}
+        </ul> : <>{receipt.product_name} × {receipt.quantity} · {formatRupiah(receipt.unit_price)} per unit</>}</dd></div>
+        <div><dt>Subtotal produk</dt><dd>{formatRupiah(receipt.subtotal)}</dd></div>
+        <div><dt>Alamat pengiriman</dt><dd>{shipping.recipient_name} · {shipping.phone}<br />{shipping.address_line}<br />{[shipping.city, shipping.province, shipping.postal_code].filter(Boolean).join(', ')}</dd></div>
+      </dl>
+      <p>Biaya pengiriman dan pembayaran akan dikonfirmasi oleh Shoplite.</p>
+      <div className="account-controls">
+        <Link className="outline-button" href="/account/orders">Lihat pesanan</Link>
+        <Link className="outline-button" href="/product">Kembali ke produk</Link>
+      </div>
+    </main>
+  )
+}
