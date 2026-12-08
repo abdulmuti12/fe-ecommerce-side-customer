@@ -8,6 +8,17 @@ import { cancelCartCheckout, cartProductAvailable, finishCartCheckout, markCartC
 import { ProductPrice } from '@/components/product-price'
 
 type PendingOrder = { id: string; digest: string }
+type ShippingOption = {
+  key: string
+  service: string
+  service_name: string
+  service_type: string
+  cost: number
+  etd: string
+  group: string
+  cod: boolean
+  fallback?: boolean
+}
 
 function savePendingOrder(key: string, order: PendingOrder | null) {
   try {
@@ -46,6 +57,10 @@ export function CheckoutForm({ productID, customerID, product, addresses, cart, 
   const [error, setError] = useState('')
   const [expired, setExpired] = useState(false)
   const [pending, setPending] = useState<PendingOrder | null>(null)
+  const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([])
+  const [shippingKey, setShippingKey] = useState('')
+  const [shippingLoading, setShippingLoading] = useState(false)
+  const [shippingError, setShippingError] = useState('')
   const requestInProgress = useRef(false)
 
   useEffect(() => setPending(loadPendingOrder(storageKey)), [storageKey])
@@ -58,6 +73,38 @@ export function CheckoutForm({ productID, customerID, product, addresses, cart, 
   const subtotal = lines.reduce((total, line) => total + line.unitPrice * line.quantity, 0)
   const validQuantity = Number.isSafeInteger(subtotal) && lines.every(line => Number.isInteger(line.quantity) &&
     line.quantity > 0 && line.quantity <= line.product.stock)
+  const quoteItems = lines.map(line => ({ product_id: line.product.id, quantity: line.quantity }))
+  const quoteKey = JSON.stringify(quoteItems)
+  const selectedShipping = shippingOptions.find(option => option.key === shippingKey)
+
+  useEffect(() => {
+    setShippingOptions([])
+    setShippingKey('')
+    setShippingError('')
+    if (addressID === 'new' || !quoteItems.length || quoteItems.some(item => !Number.isSafeInteger(item.quantity) || item.quantity < 1)) {
+      setShippingLoading(false)
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      setShippingLoading(true)
+      fetch('/api/shipping/quote', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+        body: JSON.stringify({ address_id: Number(addressID), items: quoteItems }),
+      }).then(async response => {
+        const result = await response.json() as { message?: string; data?: { options?: ShippingOption[] } }
+        if (!response.ok || !result.data?.options?.length) throw new Error(result.message || 'Ongkir belum dapat dihitung.')
+        setShippingOptions(result.data.options)
+        setShippingKey(result.data.options[0].key)
+      }).catch((reason: Error) => {
+        if (reason.name !== 'AbortError') setShippingError(reason.message || 'Ongkir belum dapat dihitung.')
+      }).finally(() => { if (!controller.signal.aborted) setShippingLoading(false) })
+    }, 250)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  // quoteKey intentionally represents product IDs and quantities without depending on a freshly-created array.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addressID, quoteKey])
 
   function startNewOrder() {
     if (!window.confirm('Pesanan sebelumnya mungkin sudah tercatat. Setelah memeriksa statusnya, mulai pesanan baru?')) return
@@ -70,6 +117,10 @@ export function CheckoutForm({ productID, customerID, product, addresses, cart, 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!available || !validQuantity || requestInProgress.current) return
+    if (addressID !== 'new' && !selectedShipping) {
+      setError('Pilih layanan pengiriman sebelum membuat pesanan.')
+      return
+    }
     if (!globalThis.crypto?.subtle || !globalThis.crypto?.randomUUID) {
       setError('Buka Shoplite melalui HTTPS untuk melanjutkan checkout.')
       return
@@ -170,8 +221,19 @@ export function CheckoutForm({ productID, customerID, product, addresses, cart, 
               </>}
               {fromCart && !validQuantity && <p><Link className="account-retry" href="/cart">Sesuaikan jumlah di keranjang</Link></p>}
               <p className="checkout-total"><span>Subtotal produk</span><strong>{validQuantity ? formatRupiah(subtotal) : '—'}</strong></p>
-              <p>Ongkos kirim dan pembayaran dikonfirmasi oleh Shoplite setelah pesanan diterima.</p>
-              <button type="submit" className="auth-submit" disabled={!validQuantity || busy || expired}>{busy ? 'Mengirim pesanan...' : 'Buat pesanan'}</button>
+              {addressID === 'new' ? <p>Ongkir otomatis tersedia untuk alamat yang sudah disimpan. Anda tetap dapat melanjutkan dan ongkir akan dikonfirmasi Shoplite.</p> : <section className="checkout-shipping" aria-labelledby="shipping-heading">
+                <h3 id="shipping-heading">Pilihan pengiriman</h3>
+                {shippingLoading ? <p role="status">Menghitung ongkir untuk alamat ini...</p> : shippingError ? <p className="checkout-shipping-error" role="alert">{shippingError}</p> : <div className="checkout-shipping-options">
+                  {shippingOptions.map(option => <label key={option.key} className={shippingKey === option.key ? 'is-selected' : ''}>
+                    <input type="radio" name="shipping_service" value={option.key} checked={shippingKey === option.key} onChange={() => setShippingKey(option.key)} />
+                    <span><strong>{option.service_name}</strong><small>{option.service_type}{option.etd ? ` · Estimasi ${option.etd} hari` : ''}</small></span>
+                    <b>{formatRupiah(option.cost)}</b>
+                  </label>)}
+                </div>}
+                {selectedShipping?.fallback && <p className="checkout-shipping-warning" role="status">Mode pengembangan: KiriminAja belum dikonfigurasi, jadi ongkir sementara Rp0. Fallback ini tidak aktif di production.</p>}
+              </section>}
+              {selectedShipping && <><p className="checkout-total"><span>Ongkos kirim</span><strong>{formatRupiah(selectedShipping.cost)}</strong></p><p className="checkout-total checkout-grand-total"><span>Estimasi total</span><strong>{validQuantity ? formatRupiah(subtotal + selectedShipping.cost) : '—'}</strong></p></>}
+              <button type="submit" className="auth-submit" disabled={!validQuantity || busy || expired || (addressID !== 'new' && (shippingLoading || !selectedShipping))}>{busy ? 'Mengirim pesanan...' : 'Buat pesanan'}</button>
             </section>
           </fieldset>
           {error && <p className="checkout-message" role="alert">{error} {expired ? <Link className="account-retry" href={loginURL}>Masuk kembali</Link> : <a className="account-retry" href={checkoutURL}>Muat ulang</a>}</p>}

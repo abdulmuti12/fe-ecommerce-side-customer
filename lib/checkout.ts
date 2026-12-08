@@ -17,6 +17,9 @@ export type CheckoutProduct = ProductPricing & {
   price: number
   stock: number
   status: string
+  weight_grams?: number
+  weight?: number
+  berat?: number
 }
 
 export type ShippingAddress = {
@@ -28,7 +31,19 @@ export type ShippingAddress = {
   postal_code: string
 }
 
-export type SavedAddress = ShippingAddress & { id: number; is_default: boolean | number }
+export type SavedAddress = ShippingAddress & {
+  id: number
+  is_default: boolean | number
+  province_id?: number | string | null
+  province_name?: string | null
+  city_id?: number | string | null
+  city_name?: string | null
+  district_id?: number | string | null
+  district?: string | null
+  district_name?: string | null
+  subdistrict_id?: number | string | null
+  subdistrict_name?: string | null
+}
 
 export type CheckoutReceipt = {
   request_id: string
