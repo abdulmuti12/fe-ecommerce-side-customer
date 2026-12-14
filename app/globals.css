@@ -285,6 +285,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .account-record-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .account-record-heading h3 { margin: 0; font-size: 15px; font-weight: 600; }
 .account-record-heading span, .account-order-code { color: var(--muted-foreground); font-size: 11px; }
+.account-order-payment { color: var(--foreground); font-size: 12px; font-weight: 600; }
 .account-records p { margin: 5px 0; }
 .account-records .outline-button, .account-add-address { margin-top: 10px; }
 .account-controls { display: flex; gap: 10px; flex-wrap: wrap; }

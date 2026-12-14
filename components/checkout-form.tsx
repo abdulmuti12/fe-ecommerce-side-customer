@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { checkoutRequestID, formatRupiah, type CheckoutLine, type CheckoutProduct, type SavedAddress } from '@/lib/checkout'
+import { formatRupiah, type CheckoutLine, type CheckoutProduct, type SavedAddress } from '@/lib/checkout'
 import { rememberOrder } from '@/lib/customer-orders'
 import { cancelCartCheckout, cartProductAvailable, finishCartCheckout, markCartCheckout } from '@/lib/cart'
 import { ProductPrice } from '@/components/product-price'
+import { buildCheckoutBody, checkoutBodyDigest, parsePendingOrder, pendingOrderMatches } from '@/lib/checkout-transaction.mjs'
 
 type PendingOrder = { id: string; digest: string }
 type ShippingOption = {
@@ -31,8 +32,7 @@ function savePendingOrder(key: string, order: PendingOrder | null) {
 
 function loadPendingOrder(key: string): PendingOrder | null {
   try {
-    const value = JSON.parse(sessionStorage.getItem(key) ?? 'null') as PendingOrder | null
-    if (value && checkoutRequestID.test(value.id) && /^[0-9a-f]{64}$/.test(value.digest)) return value
+    return parsePendingOrder(sessionStorage.getItem(key)) as PendingOrder | null
   } catch {
     // A previous attempt may have no readable browser storage.
   }
@@ -131,17 +131,16 @@ export function CheckoutForm({ productID, customerID, product, addresses, cart, 
       shipping_address: Object.fromEntries(['recipient_name', 'phone', 'address_line', 'city', 'province', 'postal_code']
         .map(field => [field, String(form.get(field) ?? '').trim()])),
     } : { address_id: Number(addressID) }
-    const items = lines.map(line => ({ product_id: line.product.id, quantity: line.quantity, expected_unit_price: line.unitPrice }))
-    const body = { ...(fromCart ? { items: items.sort((a, b) => a.product_id - b.product_id) } : items[0]), ...delivery }
+    const body = buildCheckoutBody(lines, fromCart, delivery)
+    const items = fromCart ? body.items : [{ product_id: body.product_id, quantity: body.quantity, expected_unit_price: body.expected_unit_price }]
 
     requestInProgress.current = true
     setBusy(true)
     setError('')
     try {
-      const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(body)))
-      const digest = Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('')
+      const digest = await checkoutBodyDigest(body, crypto.subtle)
       const previous = pending ?? loadPendingOrder(storageKey)
-      if (previous && previous.digest !== digest) {
+      if (!pendingOrderMatches(previous, digest)) {
         setError('Cek status pesanan sebelumnya atau ulangi checkout dengan data yang sama.')
         return
       }

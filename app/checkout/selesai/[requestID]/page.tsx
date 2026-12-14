@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation'
 import { OrderRecorder } from '@/components/order-recorder'
 import { customerSessionCookie, fetchCustomerApi } from '@/lib/customer-auth'
 import { checkoutRequestID, formatRupiah, type CheckoutReceipt } from '@/lib/checkout'
+import { currentPaymentStatus, orderStatusLabel, paymentStatusLabel } from '@/lib/customer-orders'
 
 export const metadata: Metadata = { title: 'Pesanan Shoplite' }
 
@@ -49,20 +50,23 @@ export default async function ReceiptPage({ params }: { params: Promise<{ reques
   )
 
   const shipping = receipt.shipping_address
+  const paymentStatus = currentPaymentStatus(receipt)
   return (
     <main className="account-page">
       {customerID && <OrderRecorder customerID={customerID} requestID={requestID} items={receipt.items} />}
       <h1>Pesanan diterima</h1>
       <dl className="account-details">
+        {receipt.transaction_code && <div><dt>Nomor transaksi</dt><dd>{receipt.transaction_code}</dd></div>}
         <div><dt>Nomor pesanan</dt><dd>{receipt.order_code}</dd></div>
-        <div><dt>Status</dt><dd>{receipt.status === 'pending' ? 'Menunggu pembayaran' : receipt.status}</dd></div>
+        <div><dt>Status</dt><dd>{orderStatusLabel(receipt.status)}</dd></div>
+        {paymentStatusLabel(paymentStatus) && <div><dt>Status pembayaran</dt><dd>{paymentStatusLabel(paymentStatus)}</dd></div>}
         <div><dt>Produk</dt><dd>{receipt.items?.length ? <ul className="cart-lines">
           {receipt.items.map(item => <li key={item.product_id}>{item.product_name} × {item.quantity} · {formatRupiah(item.subtotal)}</li>)}
         </ul> : <>{receipt.product_name} × {receipt.quantity} · {formatRupiah(receipt.unit_price)} per unit</>}</dd></div>
         <div><dt>Subtotal produk</dt><dd>{formatRupiah(receipt.subtotal)}</dd></div>
         <div><dt>Alamat pengiriman</dt><dd>{shipping.recipient_name} · {shipping.phone}<br />{shipping.address_line}<br />{[shipping.city, shipping.province, shipping.postal_code].filter(Boolean).join(', ')}</dd></div>
       </dl>
-      <p>Biaya pengiriman dan pembayaran akan dikonfirmasi oleh Shoplite.</p>
+      <p>Biaya pengiriman akan dikonfirmasi oleh Shoplite.</p>
       <div className="account-controls">
         <Link className="outline-button" href="/account/orders">Lihat pesanan</Link>
         <Link className="outline-button" href="/product">Kembali ke produk</Link>

@@ -1,6 +1,28 @@
 import { checkoutRequestID, type CheckoutReceipt } from '@/lib/checkout'
+import {
+  currentPaymentStatus as readCurrentPaymentStatus,
+  orderDisplayStatus as readOrderDisplayStatus,
+  orderStatusLabel as readOrderStatusLabel,
+  paymentStatusLabel as readPaymentStatusLabel,
+} from '@/lib/order-status.mjs'
 
-export type OrderSummary = Pick<CheckoutReceipt, 'request_id' | 'order_code' | 'product_name' | 'quantity' | 'subtotal' | 'status'>
+export type OrderSummary = Pick<CheckoutReceipt, 'items' | 'transaction_code' | 'request_id' | 'order_code' | 'product_name' | 'quantity' | 'subtotal' | 'status' | 'payment_status' | 'transaction'>
+
+export function currentPaymentStatus(receipt: Pick<CheckoutReceipt, 'payment_status' | 'transaction'>) {
+  return readCurrentPaymentStatus(receipt) as string | undefined
+}
+
+export function paymentStatusLabel(paymentStatus?: string) {
+  return readPaymentStatusLabel(paymentStatus) as string | undefined
+}
+
+export function orderStatusLabel(status?: string) {
+  return readOrderStatusLabel(status) as string | undefined
+}
+
+export function orderDisplayStatus(order: Pick<CheckoutReceipt, 'status' | 'payment_status' | 'transaction'>) {
+  return readOrderDisplayStatus(order) as string | undefined
+}
 
 export function orderStoragePrefix(customerID: number) {
   return `shoplite-orders:${customerID}:`

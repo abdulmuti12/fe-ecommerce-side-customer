@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkoutRequestID, type CheckoutReceipt } from '@/lib/checkout'
 import { customerSessionCookie, fetchCustomerApi } from '@/lib/customer-auth'
+import { checkoutReceiptSummary } from '@/lib/checkout-transaction.mjs'
 
 type Context = { params: Promise<{ operation: string }> }
 
@@ -39,8 +40,7 @@ export async function GET(request: NextRequest, { params }: Context) {
     const response = await fetchCustomerApi(`checkout/${id}`, {}, token)
     if (!response.ok) return failure('Pesanan belum dapat dimuat.', response.status)
     const { data } = await response.json() as { data: CheckoutReceipt }
-    const { request_id, order_code, product_name, quantity, subtotal, status } = data
-    return reply({ success: true, data: { request_id, order_code, product_name, quantity, subtotal, status } }, 200)
+    return reply({ success: true, data: checkoutReceiptSummary(data) }, 200)
   } catch {
     return failure('Layanan akun belum dapat dijangkau.', 502)
   }

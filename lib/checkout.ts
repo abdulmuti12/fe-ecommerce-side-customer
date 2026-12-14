@@ -46,6 +46,7 @@ export type SavedAddress = ShippingAddress & {
 }
 
 export type CheckoutReceipt = {
+  transaction_code?: string
   request_id: string
   order_code: string
   product_name: string
@@ -53,6 +54,8 @@ export type CheckoutReceipt = {
   unit_price: number
   subtotal: number
   status: string
+  payment_status?: string
+  transaction?: { payment_status?: string | null } | null
   shipping_address: ShippingAddress
   items?: { product_id: number; order_code: string; product_name: string; quantity: number; unit_price: number; subtotal: number }[]
 }

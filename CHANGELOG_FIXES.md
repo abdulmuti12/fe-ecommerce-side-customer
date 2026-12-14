@@ -1,5 +1,33 @@
 # Catatan Perbaikan
 
+### Fix #11 — Customer melihat semua item dengan satu kode transaksi
+
+| Item | Detail |
+|---|---|
+| Tanggal | 2026-12-10 |
+| File | `lib/checkout.ts`, `lib/customer-orders.ts`, API akun, riwayat dan bukti checkout |
+| Masalah | Daftar pesanan hanya menampilkan ringkasan produk dan kode order. |
+| Akar | API perantara membuang rincian pembelian sebelum mengirimkannya ke halaman akun. |
+| Fix | Teruskan kode transaksi dan rincian item. Tampilkan setiap item, jumlah, dan subtotal dalam kartu pesanan dan tampilkan kode pembayaran yang sama pada bukti. |
+| Verifikasi | Chrome menampilkan 3 produk dalam satu kartu pesanan dan bukti Rp400.000 berubah ke status lunas setelah 1 konfirmasi admin. TypeScript, 20 unit test, dan build Webpack lulus. |
+| Pelajaran | Riwayat dan bukti perlu menampilkan kode transaksi dan status pembayaran yang sama dari backend. |
+| Log Keyword | `transaction_code`, `account-orders`, `checkout/selesai` |
+| Deploy | Build lokal di port 3000. |
+
+### Fix #10 — Status pesanan tertinggal setelah pembayaran berubah
+
+| Item | Detail |
+|---|---|
+| Tanggal | 2026-12-09 |
+| File | `components/account-orders.tsx`, `app/api/account/[operation]/route.ts`, `lib/order-status.mjs`, `lib/customer-orders.ts`, `lib/checkout.ts`, dan receipt repository Go |
+| Masalah | `/account/orders` tetap menampilkan “Menunggu pembayaran” setelah `transaction.payment_status` berubah. |
+| Akar | Kartu pesanan memakai `order.status`, sedangkan endpoint receipt mengembalikan `payment_status` dari snapshot JSON saat checkout dan tidak membaca ulang transaksi. |
+| Fix | Backend menyegarkan status dari baris transaksi setiap receipt dibaca. Frontend memprioritaskan `transaction.payment_status`, mendukung field top-level lama, lalu memakai status pembayaran sebagai label kartu pesanan. |
+| Verifikasi | 16/16 test frontend dan seluruh test Go lulus; TypeScript dan production build lulus. Database development memiliki 3/3 receipt dengan snapshot lama dan ketiganya mengembalikan status transaksi terbaru setelah fix. Endpoint receipt tanpa sesi tetap HTTP 401. |
+| Pelajaran | Data receipt yang tetap boleh disimpan sebagai snapshot, tetapi status pembayaran yang berubah harus dibaca dari sumber transaksi terkini. |
+| Log Keyword | `account-orders-payment-status`, `transaction.payment_status`, `stale receipt_json`, `orderDisplayStatus` |
+| Deploy | ✅ LIVE lokal 2026-12-09; frontend port 3000 dan API port 8080 sudah direstart. |
+
 ### Fix #9 — Harga diskon tampil dari katalog sampai bukti pesanan
 
 | Item | Detail |
