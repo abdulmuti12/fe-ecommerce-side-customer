@@ -64,9 +64,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ reques
           {receipt.items.map(item => <li key={item.product_id}>{item.product_name} × {item.quantity} · {formatRupiah(item.subtotal)}</li>)}
         </ul> : <>{receipt.product_name} × {receipt.quantity} · {formatRupiah(receipt.unit_price)} per unit</>}</dd></div>
         <div><dt>Subtotal produk</dt><dd>{formatRupiah(receipt.subtotal)}</dd></div>
+        <div><dt>Ongkos kirim</dt><dd>{formatRupiah(receipt.shipping_cost ?? 0)}{receipt.shipping_service_name ? ` · ${receipt.shipping_service_name}` : ''}</dd></div>
+        <div><dt>Total transaksi</dt><dd>{formatRupiah(receipt.total_payment ?? receipt.subtotal + (receipt.shipping_cost ?? 0))}</dd></div>
         <div><dt>Alamat pengiriman</dt><dd>{shipping.recipient_name} · {shipping.phone}<br />{shipping.address_line}<br />{[shipping.city, shipping.province, shipping.postal_code].filter(Boolean).join(', ')}</dd></div>
       </dl>
-      <p>Biaya pengiriman akan dikonfirmasi oleh Shoplite.</p>
+      <p>Biaya pengiriman dan layanan kurir di atas sudah menjadi bagian dari transaksi.</p>
       <div className="account-controls">
         <Link className="outline-button" href="/account/orders">Lihat pesanan</Link>
         <Link className="outline-button" href="/product">Kembali ke produk</Link>

@@ -53,6 +53,12 @@ export type CheckoutReceipt = {
   quantity: number
   unit_price: number
   subtotal: number
+  shipping_cost?: number
+  total_payment?: number
+  shipping_courier?: string
+  shipping_service?: string
+  shipping_service_name?: string
+  shipping_etd?: string
   status: string
   payment_status?: string
   transaction?: { payment_status?: string | null } | null

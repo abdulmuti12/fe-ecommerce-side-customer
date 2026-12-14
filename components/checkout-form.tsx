@@ -130,7 +130,19 @@ export function CheckoutForm({ productID, customerID, product, addresses, cart, 
     const delivery = addressID === 'new' ? {
       shipping_address: Object.fromEntries(['recipient_name', 'phone', 'address_line', 'city', 'province', 'postal_code']
         .map(field => [field, String(form.get(field) ?? '').trim()])),
-    } : { address_id: Number(addressID) }
+      shipping_cost: 0,
+      shipping_courier: 'shoplite',
+      shipping_service: 'development-free',
+      shipping_service_name: 'Ongkir sementara',
+      shipping_etd: '',
+    } : {
+      address_id: Number(addressID),
+      shipping_cost: selectedShipping?.cost ?? 0,
+      shipping_courier: selectedShipping?.group ?? selectedShipping?.service ?? '',
+      shipping_service: selectedShipping?.service_type ?? selectedShipping?.service ?? '',
+      shipping_service_name: selectedShipping?.service_name ?? '',
+      shipping_etd: selectedShipping?.etd ?? '',
+    }
     const body = buildCheckoutBody(lines, fromCart, delivery)
     const items = fromCart ? body.items : [{ product_id: body.product_id, quantity: body.quantity, expected_unit_price: body.expected_unit_price }]
 

@@ -40,6 +40,21 @@ test('builds the legacy single-product transaction payload', () => {
   })
 })
 
+test('includes selected courier and shipping cost in the final transaction payload', () => {
+  assert.deepEqual(buildCheckoutBody([first], false, {
+    address_id: 9,
+    shipping_cost: 18000,
+    shipping_courier: 'jne',
+    shipping_service: 'REG',
+    shipping_service_name: 'JNE Regular',
+    shipping_etd: '2-3 hari',
+  }), {
+    product_id: 20, quantity: 2, expected_unit_price: 125000, address_id: 9,
+    shipping_cost: 18000, shipping_courier: 'jne', shipping_service: 'REG',
+    shipping_service_name: 'JNE Regular', shipping_etd: '2-3 hari',
+  })
+})
+
 test('sorts cart transaction lines for a stable idempotency payload without mutating the UI order', () => {
   const lines = [first, second]
   const body = buildCheckoutBody(lines, true, delivery)

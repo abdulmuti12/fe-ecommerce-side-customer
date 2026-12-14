@@ -1,5 +1,19 @@
 # Catatan Perbaikan
 
+### Fix #12 — Ongkir menjadi bagian dari total transaksi
+
+| Item | Detail |
+|---|---|
+| Tanggal | 2026-12-14 |
+| File | `components/checkout-form.tsx`, `lib/checkout.ts`, `lib/checkout-transaction.mjs`, bukti checkout |
+| Masalah | Checkout hanya menampilkan estimasi ongkir; pilihan kurir dan biaya tidak ikut dikirim atau ditampilkan sebagai nilai transaksi final. |
+| Akar | State `selectedShipping` berhenti di frontend dan payload checkout hanya membawa alamat. |
+| Fix | Sertakan kurir, layanan, ETA, dan biaya ongkir pada payload; tampilkan ongkir serta total transaksi pada bukti pesanan. Backend menghitung ulang total dari subtotal produk + biaya ongkir dan memakai Rp0 hanya saat ongkir memang tidak dikonfigurasi. |
+| Verifikasi | 22/22 test frontend, TypeScript, dan production build webpack lulus. |
+| Pelajaran | Estimasi yang dipilih customer harus menjadi bagian dari payload idempotensi dan receipt, bukan hanya state tampilan. |
+| Log Keyword | `shipping_cost`, `shipping_service`, `total_payment`, `checkout-final-total` |
+| Deploy | ✅ LIVE lokal 2026-12-14; frontend port 3000 dan backend port 8080 aktif setelah migrasi database. |
+
 ### Fix #11 — Customer melihat semua item dengan satu kode transaksi
 
 | Item | Detail |
