@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { formatRupiah, type CheckoutLine, type CheckoutProduct, type SavedAddress } from '@/lib/checkout'
-import { rememberOrder } from '@/lib/customer-orders'
 import { cancelCartCheckout, cartProductAvailable, finishCartCheckout, markCartCheckout } from '@/lib/cart'
 import { ProductPrice } from '@/components/product-price'
 import { buildCheckoutBody, checkoutBodyDigest, parsePendingOrder, pendingOrderMatches } from '@/lib/checkout-transaction.mjs'
@@ -167,7 +166,6 @@ export function CheckoutForm({ productID, customerID, product, addresses, cart, 
       })
       const result = await response.json() as { success?: boolean; message?: string }
       if (response.ok && result.success) {
-        rememberOrder(customerID, order.id)
         if (fromCart) finishCartCheckout(customerID, order.id, items)
         savePendingOrder(storageKey, null)
         window.location.replace(`/checkout/selesai/${order.id}`)

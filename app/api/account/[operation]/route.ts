@@ -15,6 +15,7 @@ const postFields = new Map([
   ['create-address', addressFields],
   ['update-address', ['id', ...addressFields]],
   ['delete-address', ['id']],
+  ['cancel-order', ['request_id']],
 ])
 
 function reply(data: unknown, status: number) {
@@ -81,8 +82,15 @@ export async function POST(request: NextRequest, { params }: Context) {
   }
 
   const body = Object.fromEntries(fields.filter(field => Object.hasOwn(data, field)).map(field => [field, data[field]]))
+  let endpoint = operation
+  if (operation === 'cancel-order') {
+    if (typeof body.request_id !== 'string' || !checkoutRequestID.test(body.request_id)) {
+      return failure('Pesanan tidak ditemukan.', 404)
+    }
+    endpoint = `checkout/${body.request_id}/cancel`
+  }
   try {
-    const response = await fetchCustomerApi(operation, {
+    const response = await fetchCustomerApi(endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     }, token)
     const result = await response.json() as { error?: string }

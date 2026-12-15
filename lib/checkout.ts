@@ -45,7 +45,17 @@ export type SavedAddress = ShippingAddress & {
   subdistrict_name?: string | null
 }
 
-export type CheckoutReceipt = {
+export type OrderFulfillment = {
+  can_cancel?: boolean
+  payment_due_at?: string
+  tracking_number?: string
+  tracking_courier?: string
+  shipped_at?: string
+  delivered_at?: string
+  refunded_at?: string
+}
+
+export type CheckoutReceipt = OrderFulfillment & {
   transaction_code?: string
   request_id: string
   order_code: string

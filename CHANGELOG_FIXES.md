@@ -1,5 +1,33 @@
 # Catatan Perbaikan
 
+### Fix #14 — Customer dapat membatalkan dan mengikuti pengiriman
+
+| Item | Detail |
+|---|---|
+| Tanggal | 2026-12-14 |
+| File | API akun, bukti dan riwayat, `components/cancel-customer-order.tsx`, `lib/order-status.mjs` |
+| Masalah | Bukti dan riwayat belum menampilkan tenggat, resi, atau perubahan status setelah pembayaran. |
+| Akar | Frontend hanya menampilkan status pembayaran dan belum menyediakan alur pembatalan. |
+| Fix | Tampilkan tenggat dan resi, tampilkan status kiriman dan refund pada bukti/riwayat, dan hubungkan pembatalan checkout belum dibayar ke API dengan sesi customer. |
+| Verifikasi | 23 tes frontend dan TypeScript lulus. Uji HTTP memeriksa pembatalan lewat API frontend. Chrome menampilkan resi dan perubahan status sampai dana dikembalikan. |
+| Pelajaran | Pisahkan informasi status pesanan dari status pembayaran supaya status Dikirim, Selesai, dan Kedaluwarsa terlihat. |
+| Log Keyword | `cancel-order`, `tracking_number`, `payment_due_at` |
+| Deploy | Frontend lokal pada port 3000. |
+
+### Fix #13 — Riwayat pesanan tersedia pada sesi login baru
+
+| Item | Detail |
+|---|---|
+| Tanggal | 2026-12-14 |
+| File | `app/account/orders/page.tsx`, `components/account-orders.tsx`, checkout dan bukti pesanan |
+| Masalah | Riwayat pesanan kosong setelah data browser dihapus atau customer pindah perangkat. |
+| Akar | Halaman akun membaca daftar request ID dari localStorage. |
+| Fix | Muat riwayat langsung dari backend dengan sesi akun. Hapus pencatatan ID untuk riwayat di browser dan pertahankan pembersihan keranjang setelah checkout. |
+| Verifikasi | 22 tes frontend dan TypeScript lulus. Permintaan halaman dari sesi baru, tanpa data localStorage, menampilkan dua halaman riwayat, status lunas, dan tautan bukti milik akun. |
+| Pelajaran | Simpan riwayat checkout di backend agar pesanan tersedia di setiap perangkat. |
+| Log Keyword | `/account/orders`, `checkout-history`, `shoplite-orders` |
+| Deploy | Frontend customer lokal pada port 3000. |
+
 ### Fix #12 — Ongkir menjadi bagian dari total transaksi
 
 | Item | Detail |

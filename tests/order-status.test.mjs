@@ -20,3 +20,10 @@ test('keeps compatibility with legacy top-level payment status', () => {
 test('renders a new payment status instead of reverting to waiting payment', () => {
   assert.equal(paymentStatusLabel(' awaiting_capture '), 'Awaiting Capture')
 })
+
+test('shows fulfillment and expired states when payment status would obscure them', () => {
+  assert.equal(orderDisplayStatus({ status: 'shipped', payment_status: 'paid-manual' }), 'Dikirim')
+  assert.equal(orderDisplayStatus({ status: 'delivered', payment_status: 'paid' }), 'Selesai')
+  assert.equal(orderDisplayStatus({ status: 'expired', payment_status: 'cancel' }), 'Kedaluwarsa')
+  assert.equal(orderDisplayStatus({ status: 'refunded', payment_status: 'refunded' }), 'Dana dikembalikan')
+})
